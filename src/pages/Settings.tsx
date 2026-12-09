@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { PageHeader } from '../components/ui';
 import { repo } from '../data/repository';
 import { parseBackup } from '../domain/backup';
@@ -69,6 +70,12 @@ export function Settings() {
         <h2>Excel</h2>
         <p className="muted">Un archivo con cuatro hojas: movimientos, cuentas, suscripciones e inversiones. Una fila por registro, listo para tablas dinámicas.</p>
         <button type="button" className="btn btn-secondary" onClick={exportExcel}>Exportar a Excel</button>
+      </section>
+
+      <section className="panel stack">
+        <h2>Apple Pay</h2>
+        <p className="muted">Importa los pagos que el atajo del iPhone va guardando.</p>
+        <Link to="/apple-pay" className="btn btn-secondary">Importar pagos de Apple Pay</Link>
       </section>
 
       {message && <p className="notice" role="status">{message}</p>}

@@ -2,6 +2,7 @@ import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-d
 import { TabBar } from './components/TabBar';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { AccountForm } from './pages/AccountForm';
+import { ApplePayImport } from './pages/ApplePayImport';
 import { Home } from './pages/Home';
 import { InvestmentForm } from './pages/InvestmentForm';
 import { Movements } from './pages/Movements';
@@ -33,6 +34,7 @@ function Shell() {
           <Route path="/inversion/nueva" element={<InvestmentForm />} />
           <Route path="/inversion/:id" element={<InvestmentForm />} />
           <Route path="/ajustes" element={<Settings />} />
+          <Route path="/apple-pay" element={<ApplePayImport />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

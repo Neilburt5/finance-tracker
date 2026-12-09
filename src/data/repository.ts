@@ -1,3 +1,4 @@
+import { normalizeMerchant, prettyMerchant, type ApplePayItem } from '../domain/applePay';
 import type { BackupData } from '../domain/backup';
 import { nextChargeAfter } from '../domain/subscriptions';
 import type { Account, Investment, IsoDay, Subscription } from '../domain/types';
@@ -168,19 +169,67 @@ export function createRepository(db: FinanceDatabase) {
       await db.investments.delete(id);
     },
 
+    // ---------- Apple Pay import ----------
+    async merchantRules(): Promise<Map<string, string>> {
+      const rules = await db.merchantRules.toArray();
+      return new Map(rules.map((r) => [r.merchant, r.category]));
+    },
+
+    /** Keys of the given payments that are already in the database. */
+    async importedKeys(keys: string[]): Promise<Set<string>> {
+      if (keys.length === 0) return new Set();
+      const found = await db.transactions.where('importKey').anyOf(keys).toArray();
+      return new Set(found.map((t) => t.importKey!).filter(Boolean));
+    },
+
+    /**
+     * Adds the payments as expenses (skipping any already imported) and remembers
+     * each merchant's category for next time. All in one transaction.
+     */
+    async importApplePay(items: (ApplePayItem & { category: string })[], accountId: string): Promise<number> {
+      return db.transaction('rw', db.transactions, db.merchantRules, async () => {
+        const already = new Set(
+          (await db.transactions.where('importKey').anyOf(items.map((i) => i.key)).toArray()).map((t) => t.importKey),
+        );
+        const now = nowIso();
+        let added = 0;
+        for (const item of items) {
+          if (already.has(item.key)) continue;
+          await db.transactions.add({
+            id: newId(),
+            type: 'expense',
+            amount: item.amount,
+            date: item.date,
+            accountId,
+            toAccountId: null,
+            category: item.category,
+            note: prettyMerchant(item.merchant),
+            subscriptionId: null,
+            importKey: item.key,
+            createdAt: now,
+            updatedAt: now,
+          });
+          await db.merchantRules.put({ merchant: normalizeMerchant(item.merchant), category: item.category, updatedAt: now });
+          added += 1;
+        }
+        return added;
+      });
+    },
+
     // ---------- Backup ----------
     async exportAll(): Promise<BackupData> {
-      return db.transaction('r', db.accounts, db.transactions, db.subscriptions, db.investments, async () => ({
+      return db.transaction('r', [db.accounts, db.transactions, db.subscriptions, db.investments, db.merchantRules], async () => ({
         accounts: await db.accounts.toArray(),
         transactions: await db.transactions.toArray(),
         subscriptions: await db.subscriptions.toArray(),
         investments: await db.investments.toArray(),
+        merchantRules: await db.merchantRules.toArray(),
       }));
     },
 
     /** Adds records whose id is not on this device yet. Never overwrites existing data. */
     async importBackup(data: BackupData): Promise<{ added: number; skipped: number }> {
-      return db.transaction('rw', db.accounts, db.transactions, db.subscriptions, db.investments, async () => {
+      return db.transaction('rw', [db.accounts, db.transactions, db.subscriptions, db.investments, db.merchantRules], async () => {
         let added = 0;
         let skipped = 0;
         const merge = async <T extends { id: string }>(table: { get(id: string): Promise<T | undefined>; add(item: T): Promise<unknown> }, items: T[]) => {
@@ -196,6 +245,10 @@ export function createRepository(db: FinanceDatabase) {
         await merge(db.transactions, data.transactions);
         await merge(db.subscriptions, data.subscriptions);
         await merge(db.investments, data.investments);
+        // Rules are preferences, not records: add missing ones silently, keep this device's choices.
+        for (const rule of data.merchantRules) {
+          if (!(await db.merchantRules.get(rule.merchant))) await db.merchantRules.add(rule);
+        }
         return { added, skipped };
       });
     },

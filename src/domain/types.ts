@@ -34,6 +34,8 @@ export interface Transaction {
   note: string;
   /** Set when the movement was created from a subscription charge. */
   subscriptionId: string | null;
+  /** Set when imported from Apple Pay: the source line, so it is never imported twice. */
+  importKey?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -70,5 +72,13 @@ export interface Investment {
   /** Day the value was last updated. */
   valuedOn: IsoDay;
   createdAt: string;
+  updatedAt: string;
+}
+
+/** Category the user chose for a merchant, applied to future imports. */
+export interface MerchantRule {
+  /** normalizeMerchant(name) */
+  merchant: string;
+  category: string;
   updatedAt: string;
 }

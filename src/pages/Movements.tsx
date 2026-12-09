@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CategoryBars } from '../components/CategoryBars';
 import { TransactionRow } from '../components/TransactionRow';
 import { Empty, Loading, Money, MonthSwitcher, PageHeader, Segmented } from '../components/ui';
@@ -22,7 +23,7 @@ export function Movements() {
 
   return (
     <div className="screen">
-      <PageHeader title="Movimientos" />
+      <PageHeader title="Movimientos" action={<Link to="/apple-pay" className="btn-small">Apple Pay</Link>} />
       <MonthSwitcher month={month} onChange={setMonth} />
 
       <dl className="strip">

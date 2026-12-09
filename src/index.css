@@ -216,6 +216,21 @@ h1, h2 { margin: 0; }
 .errors { margin: 0; padding: 12px 14px 12px 32px; background: #fdecea; color: var(--expense); border-radius: 12px; font-weight: 600; }
 .form-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
 
+/* ---------- Apple Pay import ---------- */
+.import-list { list-style: none; margin: 0; padding: 0; }
+.import-list li { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; }
+.import-list li + li { border-top: 1px solid var(--line); }
+.import-list li.excluded { opacity: 0.45; }
+.import-check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.import-check input { width: 22px; height: 22px; accent-color: var(--ink); flex: none; }
+.import-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.import-cat { margin-left: 34px; min-height: 40px; padding: 0 10px; font-size: 0.95rem; font-weight: 600; background: var(--paper); border: 1px solid var(--line-strong); border-radius: 10px; }
+details.panel summary { font-weight: 700; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.steps { margin: 12px 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; }
+.steps code { background: var(--paper); padding: 1px 6px; border-radius: 6px; font-size: 0.85rem; }
+.raw-lines code { background: var(--paper); padding: 1px 6px; border-radius: 6px; font-size: 0.85rem; word-break: break-all; }
+.raw-lines { margin: 10px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
 /* ---------- Tab bar ---------- */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;

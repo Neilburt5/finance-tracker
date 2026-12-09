@@ -1,7 +1,8 @@
 import { isIsoDay } from './dates';
-import type { Account, Investment, Subscription, Transaction } from './types';
+import type { Account, Investment, MerchantRule, Subscription, Transaction } from './types';
 
-export const BACKUP_SCHEMA_VERSION = 1;
+/** v2 adds merchantRules (optional when reading v1 files). */
+export const BACKUP_SCHEMA_VERSION = 2;
 export const BACKUP_APP = 'finance-tracker';
 
 export interface BackupData {
@@ -9,6 +10,7 @@ export interface BackupData {
   transactions: Transaction[];
   subscriptions: Subscription[];
   investments: Investment[];
+  merchantRules: MerchantRule[];
 }
 
 export interface BackupFile extends BackupData {
@@ -43,6 +45,9 @@ function isSubscription(v: unknown): v is Subscription {
     isIsoDay(v.nextCharge) && isStr(v.category) && isStr(v.accountId) && typeof v.active === 'boolean'
   );
 }
+function isMerchantRule(v: unknown): v is MerchantRule {
+  return isObj(v) && isStr(v.merchant) && isStr(v.category);
+}
 function isInvestment(v: unknown): v is Investment {
   return isObj(v) && isStr(v.id) && isStr(v.name) && isStr(v.kind) && isInt(v.invested) && isInt(v.value);
 }
@@ -73,9 +78,14 @@ export function parseBackup(text: string): ParseResult {
     const bad = list.findIndex((item) => !check(item));
     if (bad >= 0) return { ok: false, error: `Hay un registro dañado en "${key}" (posición ${bad + 1}).` };
   }
+  const rules = raw.merchantRules ?? [];
+  if (!Array.isArray(rules) || !rules.every(isMerchantRule)) {
+    return { ok: false, error: 'Hay un registro dañado en "merchantRules".' };
+  }
   return {
     ok: true,
     data: {
+      merchantRules: rules as MerchantRule[],
       accounts: raw.accounts as Account[],
       transactions: raw.transactions as Transaction[],
       subscriptions: raw.subscriptions as Subscription[],

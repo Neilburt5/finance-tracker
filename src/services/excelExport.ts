@@ -34,6 +34,7 @@ export function buildSheets(data: BackupData): Record<string, Row[]> {
     'Cuenta destino': t.toAccountId ? accountName.get(t.toAccountId) ?? null : null,
     Nota: t.note || null,
     'Desde suscripción': t.subscriptionId ? 1 : 0,
+    'Desde Apple Pay': t.importKey ? 1 : 0,
     ID: t.id,
   }));
 

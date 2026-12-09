@@ -74,3 +74,43 @@ describe('repository', () => {
     expect(parseBackup(JSON.stringify(bad)).ok).toBe(false);
   });
 });
+
+describe('Apple Pay import', () => {
+  it('imports once, remembers merchant categories and never duplicates', async () => {
+    await repo.ensureDefaultAccount();
+    const [acc] = await repo.db.accounts.toArray();
+    const items = [
+      { key: 'l1', date: '2026-12-09', amount: 1250, merchant: 'MERCADONA', card: 'Visa', category: 'groceries' },
+      { key: 'l2', date: '2026-12-09', amount: 300, merchant: 'Bar Pepe', card: '', category: 'leisure' },
+    ];
+    expect(await repo.importApplePay(items, acc.id)).toBe(2);
+    expect(await repo.importApplePay(items, acc.id)).toBe(0);
+    expect(await repo.importedKeys(['l1', 'l2', 'l3'])).toEqual(new Set(['l1', 'l2']));
+    const txs = await repo.db.transactions.toArray();
+    expect(txs.find((t) => t.importKey === 'l1')).toMatchObject({ type: 'expense', note: 'Mercadona', category: 'groceries', accountId: acc.id });
+    expect((await repo.merchantRules()).get('bar pepe')).toBe('leisure');
+  });
+
+  it('backup carries merchant rules and still reads v1 files without them', async () => {
+    await repo.db.merchantRules.put({ merchant: 'lidl', category: 'groceries', updatedAt: 'x' });
+    const parsed = parseBackup(JSON.stringify(buildBackup(await repo.exportAll())));
+    expect(parsed.ok && parsed.data.merchantRules).toEqual([{ merchant: 'lidl', category: 'groceries', updatedAt: 'x' }]);
+    const v1 = { app: 'finance-tracker', schemaVersion: 1, accounts: [], transactions: [], subscriptions: [], investments: [] };
+    const old = parseBackup(JSON.stringify(v1));
+    expect(old.ok && old.data.merchantRules).toEqual([]);
+  });
+});
+
+describe('schema upgrade', () => {
+  it('opens a v1 database with data and keeps it', async () => {
+    const Dexie = (await import('dexie')).default;
+    const name = `upgrade-${++counter}`;
+    const v1 = new Dexie(name);
+    v1.version(1).stores({ accounts: 'id, kind', transactions: 'id, date, accountId, toAccountId, category, subscriptionId', subscriptions: 'id, nextCharge', investments: 'id' });
+    await v1.table('transactions').add({ id: 't1', type: 'expense', amount: 5, date: '2026-12-01', accountId: 'a', toAccountId: null, category: 'groceries', note: '', subscriptionId: null, createdAt: 'x', updatedAt: 'x' });
+    v1.close();
+    const upgraded = createRepository(new FinanceDatabase(name));
+    expect(await upgraded.db.transactions.count()).toBe(1);
+    expect(await upgraded.importedKeys(['zz'])).toEqual(new Set());
+  });
+});
