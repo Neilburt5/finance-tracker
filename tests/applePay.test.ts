@@ -22,6 +22,12 @@ describe('parseApplePayFile', () => {
     expect(invalid).toHaveLength(2);
   });
 
+  it('silently skips test runs without a payment', () => {
+    const { items, invalid } = parseApplePayFile('2026-12-10|15,00 €|Mercadona|Revolut Mastercard\n2026-12-13|||\n2026-12-13|||');
+    expect(items).toHaveLength(1);
+    expect(invalid).toEqual([]);
+  });
+
   it('handles non-breaking spaces, CRLF and duplicate lines', () => {
     const line = '2026-12-09T10:00:00+01:00|8,40 €|Lidl';
     const { items } = parseApplePayFile(`${line}\r\n${line}\r\n`);
