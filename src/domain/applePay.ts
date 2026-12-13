@@ -22,16 +22,42 @@ export interface ApplePayParse {
   invalid: string[];
 }
 
-function parseDate(text: string): IsoDay | null {
-  const t = text.trim();
+const MONTHS: Record<string, number> = {
+  ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8,
+  sep: 9, set: 9, oct: 10, nov: 11, dic: 12, dec: 12,
+};
+
+function buildDay(year: string, month: number | string, day: string): IsoDay | null {
+  const y = year.length === 2 ? `20${year}` : year;
+  const iso = `${y}-${String(month).padStart(2, '0')}-${day.padStart(2, '0')}`;
+  return isIsoDay(iso) ? iso : null;
+}
+
+/**
+ * Shortcuts writes the date in whatever format the "Format Date" action is set to,
+ * so accept the common ones: ISO 8601, 13/12/2026, 13/12/26, "13 dic 2026",
+ * "13 de diciembre de 2026", "Dec 13, 2026", each optionally followed by a time.
+ */
+export function parseShortcutDate(text: string): IsoDay | null {
+  const t = text
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
   const iso = t.slice(0, 10);
   if (isIsoDay(iso)) return iso;
-  // 9/12/2026 or 09-12-2026, optionally followed by a time.
-  const m = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
-  if (m) {
-    const day = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-    if (isIsoDay(day)) return day;
-  }
+
+  const numeric = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})\b/);
+  if (numeric) return buildDay(numeric[3], numeric[2], numeric[1]);
+
+  // "13 dic 2026", "13 de diciembre de 2026", "13 dic. 2026, 16:50"
+  const dayFirst = t.match(/^(\d{1,2})\s*(?:de\s+)?([a-z]{3})[a-z]*\.?\s*(?:de\s+)?(\d{4})/);
+  if (dayFirst && MONTHS[dayFirst[2]]) return buildDay(dayFirst[3], MONTHS[dayFirst[2]], dayFirst[1]);
+
+  // "dec 13, 2026"
+  const monthFirst = t.match(/^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/);
+  if (monthFirst && MONTHS[monthFirst[1]]) return buildDay(monthFirst[3], MONTHS[monthFirst[1]], monthFirst[2]);
+
   return null;
 }
 
@@ -55,7 +81,7 @@ export function parseApplePayFile(text: string): ApplePayParse {
     const line = rawLine.trim();
     if (line === '') continue;
     const [dateText = '', amountText = '', merchant = '', card = ''] = splitLine(line);
-    const date = parseDate(dateText);
+    const date = parseShortcutDate(dateText);
     const amount = parseAmount(amountText);
     if (!date || amount === null || amount === 0) {
       invalid.push(line);

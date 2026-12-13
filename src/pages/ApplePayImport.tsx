@@ -196,6 +196,12 @@ export function ApplePayImport() {
           Solo recoge pagos con Apple Pay. Recibos domiciliados, transferencias o pagos con la tarjeta física se apuntan a mano.
           No hace falta vaciar el archivo: lo ya importado nunca se duplica.
         </p>
+        <p className="small"><b>¿No se crea el archivo?</b></p>
+        <ul className="steps">
+          <li>En la automatización tiene que estar marcado <b>Ejecutar inmediatamente</b> (no "Tras confirmar").</li>
+          <li>Solo salta al pagar <b>acercando el iPhone o el reloj al datáfono</b>; las compras online con Apple Pay no la activan.</li>
+          <li>Toca ▶ dentro de la automatización una vez: iOS pedirá permiso para escribir en el archivo. Acepta y vuelve a probar con un pago real.</li>
+        </ul>
       </details>
 
       <Link to="/movimientos" className="btn btn-secondary">Ver movimientos</Link>

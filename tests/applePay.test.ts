@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeMerchant, parseApplePayFile, prettyMerchant, suggestCategory } from '../src/domain/applePay';
+import { normalizeMerchant, parseApplePayFile, parseShortcutDate, prettyMerchant, suggestCategory } from '../src/domain/applePay';
 
 describe('parseApplePayFile', () => {
   it('reads the shortcut format in its usual variants', () => {
@@ -67,4 +67,21 @@ describe('merchant categories', () => {
     expect(prettyMerchant('MERCADONA S.A.')).toBe('Mercadona S.a.');
     expect(prettyMerchant('Bar Pepe')).toBe('Bar Pepe');
   });
+});
+
+describe('parseShortcutDate', () => {
+  it.each([
+    ['2026-12-13T16:50:00+01:00', '2026-12-13'],
+    ['13/12/2026', '2026-12-13'],
+    ['13/12/26', '2026-12-13'],
+    ['13/12/26, 16:50', '2026-12-13'],
+    ['13 dic 2026', '2026-12-13'],
+    ['13 dic. 2026, 16:50', '2026-12-13'],
+    ['13 de diciembre de 2026', '2026-12-13'],
+    ['1 de septiembre de 2026 a las 9:05', '2026-09-01'],
+    ['Dec 13, 2026', '2026-12-13'],
+    ['13 Dec 2026', '2026-12-13'],
+  ])('%s', (input, day) => expect(parseShortcutDate(input)).toBe(day));
+
+  it.each(['', 'hoy', '31/02/2026', '13 xyz 2026'])('rejects %s', (input) => expect(parseShortcutDate(input)).toBeNull());
 });
