@@ -82,7 +82,8 @@ export function parseApplePayFile(text: string): ApplePayParse {
     if (line === '') continue;
     const [dateText = '', amountText = '', merchant = '', card = ''] = splitLine(line);
     // Running the shortcut by hand (▶) has no payment, so it writes "2026-12-13|||". Not an error.
-    if (amountText === '' && merchant === '' && card === '') continue;
+    const isTestRun = /[|;\t]/.test(line) && amountText === '' && merchant === '' && card === '';
+    if (isTestRun && parseShortcutDate(dateText)) continue;
     const date = parseShortcutDate(dateText);
     const amount = parseAmount(amountText);
     if (!date || amount === null || amount === 0) {
